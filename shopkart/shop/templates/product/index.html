@@ -1,0 +1,191 @@
+    {% load static %}
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>Products Dashboard</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+        <style>
+            body {
+                background: linear-gradient(to right, #1c1c1c, #2f2f2f, #4a4a4a, #5e5e5e, #1a1a1a);
+                font-family: 'Segoe UI', sans-serif;
+                color: #fff;
+            }
+            .products-box {
+                background-color: rgba(255, 255, 255, 0.08);
+                backdrop-filter: blur(8px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+            .title {
+                font-weight: bold;
+                font-size: 28px;
+            }
+        </style>
+    </head>
+    <body>
+        {% if messages %}
+            <script>
+                {% for message in messages %}
+                    alert("{{ message|escapejs }}");
+                {% endfor %}
+            </script>
+        {% endif %}
+        <div class="container-fluid">
+        <div class="row py-2 border-bottom align-items-center">
+            <!-- Logo Left -->
+            <div class="col-6 col-sm-4 text-start">
+                <div class="main-logo">
+                    <a href="#">
+
+
+                        <img src="{% static 'image/gym_logo.png' %}"
+                             alt="logo" class="img-fluid"
+                             style="width: 150px; height: 54px;padding:5px">
+                    </a>
+                </div>
+            </div>
+            <!-- Username + Profile Right -->
+            <div class="col-6 col-sm-8 text-end">
+                <ul class="d-flex justify-content-end align-items-center list-unstyled m-0 gap-2">
+                    <li>
+                        <a href="#" class="rounded-circle bg-light p-2 d-inline-flex align-items-center justify-content-center">
+                            <svg width="24" height="24" viewBox="0 0 24 24">
+                                <use xlink:href="#user"></use>
+                            </svg>
+                        </a>
+                    </li>
+                    <li class="text-white fw-bold">
+                        👋 Welcome, {{ user.username }}
+                    </li>
+                    <li>
+                        <button type="button" class="btn btn-sm btn-outline-light fw-bold px-3" onclick="confirmLogout()">Logout</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="container mt-5">
+      <div class="row g-4">
+        <!-- LEFT: PRODUCT FORM -->
+        <div class="col-lg-6">
+          <form method="POST" enctype="multipart/form-data" action="{% url 'product_dashboard' %}" class="products-box text-white w-100 p-4 mb-3">
+            {% csrf_token %}
+            <div class="title mb-4">🛒 Product Details</div>
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="name" class="form-label">Product Name</label>
+                <input type="text" class="form-control" id="name" name="name"
+                    value="{{ edit_product.name|default:'' }}" required>
+              </div>
+              <div class="col-md-6">
+                <label for="sku" class="form-label">SKU Code</label>
+                <input type="text" class="form-control" id="sku" name="sku"
+                     value="{{ edit_product.sku|default:'' }}">
+              </div>
+            </div>
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="price" class="form-label">Price (₹)</label>
+               <input type="number" class="form-control" id="price" name="price" step="0.01"
+                    value="{{ edit_product.price|default:'' }}" required>
+              </div>
+              <div class="col-md-6">
+                <label for="stock" class="form-label">Stock Quantity</label>
+                <input type="number" class="form-control" id="stock" name="stock"
+                     value="{{ edit_product.stock|default:'' }}" required>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label for="category" class="form-label">Category</label>
+                <select class="form-select" id="category" name="category" required>
+                  <option value="" disabled {% if not edit_product %}selected{% endif %}>Select Category</option>
+                  {% for cat in categories %}
+                    <option value="{{ cat.id }}"
+                      {% if edit_product and cat.id == edit_product.category.id %}selected{% endif %}>
+                      {{ cat.title }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                    <label for="image_url" class="form-label">Product Image</label>
+                    <input type="file" class="form-control" id="image_url" name="image_url">
+                 </div>
+            </div>
+            <div class="mb-3">
+              <label for="description" class="form-label">Description</label>
+             <textarea class="form-control" id="description" name="description" rows="3">
+                 {{ edit_product.description|default:'' }}
+            </textarea>
+            </div>
+            <div class="text-end">
+                <button type="submit" class="btn btn-light fw-bold px-4">Save Product</button>
+            </div>
+          </form>
+        </div>
+        <!-- RIGHT: PRODUCT TABLE -->
+        <div class="col-lg-6">
+          <div class="products-box text-white w-100 p-4 mb-3">
+            <div class="title mb-4">📦 Product List</div>
+            <table class="table table-dark table-hover table-bordered">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Price</th>
+                  <th>Qty</th>
+                  <th>Image</th>
+                    <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for product in products %}
+                    <tr>
+                        <td>{{ product.name }}</td>
+                        <td>{{ product.price }}</td>
+                        <td>{{ product.stock }}</td>
+                        <td>
+                            {% if product.image_url %}
+                              <img src="{{ product.image_url.url }}" width="50" height="50" style="object-fit: cover;">
+                            {% else %}
+                              <span class="text-muted">No image</span>
+                            {% endif %}
+                          </td>
+                         <td>
+                            <a href="{% url 'edit_product' product.pk %}" class="btn btn-sm btn-warning me-2">Edit</a>
+                            <a href="{% url 'delete_product' product.pk %}" class="btn btn-sm btn-danger"
+                               onclick="return confirm('Are you sure you want to delete this product?');">Delete</a>
+                          </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">No products found.</td>
+                    </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form id="logout-form" method="post" action="{% url 'logout' %}" style="display:none;">
+      {% csrf_token %}
+    </form>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+    function confirmLogout() {
+      Swal.fire({
+        title: 'Are you sure?',
+        text: 'You will be logged out!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'Cancel'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          document.getElementById('logout-form').submit();
+        }
+      });
+    }
+    </script>
+    </body>
+    </html>
